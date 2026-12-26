@@ -1,0 +1,28 @@
+node_modules/
+dist/
+dist-single/
+test-results/
+playwright-report/
+.DS_Store
+Thumbs.db
+*.log
+.env*
+
+# Your data. Everything you import or make stays on your computer.
+/my-exports/*
+!/my-exports/README.md
+/my-recap/
+/exports-private/
+*.zip
+*.jsonl
+*.ndjson
+*.sqlite
+*.db
+*.dat
+conversations*.json
+payments.json
+users.json
+login_history.json
+ai-wrapped-*.png
+ai-wrapped-*-summary.json
+*AI Wrapped*.html

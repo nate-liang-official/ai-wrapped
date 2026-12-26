@@ -1,0 +1,60 @@
+{
+  "name": "ai-wrapped",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Turn a year of ChatGPT, Claude and coding-agent history into a small world you can walk through. Runs entirely on your computer.",
+  "scripts": {
+    "dev": "vite --open",
+    "wrap": "node scripts/run.mjs",
+    "check-exports": "node scripts/run.mjs --check",
+    "build": "tsc --noEmit && vite build",
+    "build:single": "vite build --mode single",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "typecheck": "tsc --noEmit",
+    "check:private": "node scripts/check-private.mjs",
+    "hooks": "git config core.hooksPath .githooks"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "^5.3.1",
+    "@fontsource/marcellus": "^5.3.1",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "@zip.js/zip.js": "^2.28.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "author": {
+    "name": "@nate.liang.official",
+    "url": "https://www.instagram.com/nate.liang.official/"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nate-liang-official/ai-wrapped.git"
+  },
+  "homepage": "https://github.com/nate-liang-official/ai-wrapped#readme"
+}

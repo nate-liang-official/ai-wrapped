@@ -1,0 +1,41 @@
+import type { SceneVM, Story } from '../scenes/types';
+import { buildStation } from '../world/dioramas';
+import { hex, renderSoft, skyCss } from '../world/soft';
+import { THEMES, type Theme } from '../world/theme';
+import type { PublicSummary } from './public';
+void hex; void skyCss;
+const DISPLAY = 'Marcellus, "Iowan Old Style", Georgia, serif', BODY = '"Instrument Sans Variable", "Helvetica Neue", Arial, sans-serif';
+export async function loadFonts() { try { await Promise.all([document.fonts.load(`80px ${DISPLAY}`, 'A1'), document.fonts.load(`500 30px ${BODY}`, 'A1'), document.fonts.load(`600 30px ${BODY}`, 'A1')]); } catch { /* fallbacks are defined above */ } }
+
+function base(w: number, h: number, t: Theme) { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d')!; const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, t.sky[0]); g.addColorStop(0.54, t.sky[1]); g.addColorStop(1, t.sky[2]); x.fillStyle = g; x.fillRect(0, 0, w, h); return { c, x }; }
+/** Sets the largest font that fits the width and returns its size. */
+export function fit(x: CanvasRenderingContext2D, text: string, max: number, width: number, font: string, weight = '400', min = 24) { let s = max; for (; s > min; s -= 2) { x.font = `${weight} ${s}px ${font}`; if (x.measureText(text).width <= width) break; } x.font = `${weight} ${s}px ${font}`; return s; }
+export function wrap(x: CanvasRenderingContext2D, text: string, width: number, maxLines: number) { const out: string[] = []; let line = ''; for (const w of text.split(/\s+/)) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > width && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); if (out.length > maxLines) { out.length = maxLines; let l = out[maxLines - 1]; while (l && x.measureText(l + '…').width > width) l = l.slice(0, -1); out[maxLines - 1] = l.trimEnd() + '…'; } return out.map((l) => { while (l.length > 1 && x.measureText(l).width > width) l = l.slice(0, -2) + '…'; return l; }); }
+const world = (art: Parameters<typeof buildStation>[0], id: string, w: number, h: number, rect: { x: number; y: number; w: number; h: number }, t: Theme) => { const st = buildStation(art, id); const r = renderSoft(st, { width: w, height: h, rect, theme: t, ss: 2 }); return { ...r, st }; };
+
+export async function drawCard(p: PublicSummary, shape: 'portrait' | 'square') {
+  await loadFonts(); const W = 1080, H = shape === 'portrait' ? 1920 : 1080; const t = THEMES.landing; const { c, x } = base(W, H, t); const M = 90; x.textBaseline = 'alphabetic'; x.fillStyle = t.ink; const port = shape === 'portrait';
+  const rect = port ? { x: 56, y: 660, w: 968, h: 610 } : { x: 540, y: 130, w: 500, h: 540 }; x.drawImage(world({ kind: 'world' }, 'card', W, H, rect, t).canvas, 0, 0);
+  // Darken the foot of the card so the stats keep their contrast over pale sky.
+  const g = x.createLinearGradient(0, H * (port ? 0.6 : 0.6), 0, H); g.addColorStop(0, 'rgba(10,62,74,0)'); g.addColorStop(port ? 0.34 : 0.4, 'rgba(10,62,74,.9)'); g.addColorStop(1, 'rgba(10,62,74,1)'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.fillStyle = t.ink;
+  let y = port ? 218 : 116; x.font = `400 ${port ? 46 : 38}px ${DISPLAY}`; x.fillText(p.title.toUpperCase(), M, y); if (p.demo) { x.font = `600 24px ${BODY}`; const w = x.measureText('DEMO DATA').width; x.fillStyle = t.accent; x.beginPath(); x.roundRect(W - M - w - 36, y - 34, w + 36, 46, 10); x.fill(); x.fillStyle = '#0f3f4a'; x.fillText('DEMO DATA', W - M - w - 18, y - 3); }
+  y += port ? 50 : 40; x.fillStyle = t.soft; x.font = `500 27px ${BODY}`; x.fillText(p.name ? `${p.name}, ${p.period}` : p.period, M, y);
+  if (p.hero) { const s = fit(x, p.hero.value, port ? 250 : 168, port ? W - 2 * M : 470, DISPLAY); y += s * 0.94 + (port ? 34 : 40); x.fillStyle = t.ink; x.fillText(p.hero.value, M - s * 0.03, y); y += (port ? 48 : 34) + (/[34579,$]/.test(p.hero.value) ? s * 0.2 : 0); x.font = `400 ${port ? 44 : 34}px ${DISPLAY}`; x.fillText(p.hero.label, M, y); }
+  const foot = port ? H - 150 : H - 64; const rows = p.stats; const colW = (W - 2 * M - 50) / 2; const rh = port ? 128 : 88; const nR = Math.ceil(rows.length / 2); const sy = foot - (port ? 66 : 48) - (nR - 1) * rh;
+  if (p.archetype) { const ay = sy - (port ? 176 : 96); x.fillStyle = t.accent; fit(x, p.archetype.name, port ? 78 : 54, W - 2 * M, DISPLAY); x.fillText(p.archetype.name, M, ay); if (port) { x.fillStyle = t.ink; x.font = `500 29px ${BODY}`; wrap(x, p.excerpt ? `“${p.excerpt}”` : p.archetype.line, W - 2 * M, 1).forEach((l) => x.fillText(l, M, ay + 48)); } }
+  else if (p.excerpt && port) { x.font = `500 29px ${BODY}`; wrap(x, `“${p.excerpt}”`, W - 2 * M, 2).forEach((l, i) => x.fillText(l, M, sy - 156 + i * 40)); }
+  rows.forEach((r, i) => { const cx = M + (i % 2) * (colW + 50), cy = sy + Math.floor(i / 2) * rh; x.fillStyle = t.soft; x.font = `500 ${port ? 25 : 21}px ${BODY}`; x.fillText(r.label + (r.status === 'estimated' ? ' (estimated)' : r.status === 'reported' ? ' (reported)' : r.status === 'partial' ? ' (partial)' : ''), cx, cy - (port ? 52 : 38)); x.fillStyle = t.ink; fit(x, r.value, port ? 46 : 36, colW, DISPLAY, '400', 20); x.fillText(r.value, cx, cy); });
+  x.fillStyle = t.soft; x.font = `500 ${port ? 22 : 18}px ${BODY}`; x.fillText('Counted from imported records on this device.', M, foot + (port ? 0 : 16)); return c;
+}
+
+/** 9:16 still of one scene, using only its aggregate text. */
+export async function drawScene(s: SceneVM, story: Story) {
+  await loadFonts(); const W = 1080, H = 1920, M = 90; const t = THEMES[s.chapter]; const { c, x } = base(W, H, t); let y = 170; x.fillStyle = t.ink; x.textBaseline = 'alphabetic'; if (story.demo) { x.font = `600 24px ${BODY}`; x.fillStyle = t.accent; x.fillText('DEMO DATA', M, y); } y += 74; x.fillStyle = t.ink; x.font = `400 50px ${DISPLAY}`; for (const l of wrap(x, s.headline, W - 2 * M, 2)) { x.fillText(l, M, y); y += 60; }
+  if (s.hero) { const long = s.hero.text.length > 12 && s.hero.text.includes(' '); if (long) { x.font = `400 128px ${DISPLAY}`; const words = s.hero.text.split(' '); const size = Math.min(128, ...words.map((w) => fit(x, w, 128, W - 2 * M, DISPLAY))); x.font = `400 ${size}px ${DISPLAY}`; for (const l of wrap(x, s.hero.text, W - 2 * M, 3)) { y += size * 0.96; x.fillText(l, M, y); } } else { const size = fit(x, s.hero.text, 270, W - 2 * M, DISPLAY); y += size * 0.86; x.fillText(s.hero.text, M - size * 0.03, y); } y += 66; }
+  if (s.unit) { x.font = `400 44px ${DISPLAY}`; for (const l of wrap(x, s.unit, W - 2 * M, 2)) { x.fillText(l, M, y); y += 54; } }
+  const facts = s.facts.slice(0, 3).map((f) => (f.value ? `${f.value} ${f.label}` : f.label)); x.fillStyle = t.soft; x.font = `500 30px ${BODY}`; y += 8; for (const f of facts) for (const l of wrap(x, f, W - 2 * M, 2)) { x.fillText(l, M, y); y += 42; } if (!facts.length && s.rows && s.rows.length <= 6) for (const r of s.rows) { x.fillText(`${r.label}  ${r.value}`, M, y); y += 42; }
+  if (s.badge) { x.font = `600 24px ${BODY}`; x.fillText(s.badge, M, H - 150); } const { canvas, project, st } = world(s.art, s.id, W, H, { x: 60, y: y + 30, w: W - 120, h: H - 290 - y }, t); x.drawImage(canvas, 0, 0); const boxes: number[][] = [];
+  x.textAlign = 'center'; for (const a of st.anchors) { const q = project(a.pos); x.font = `600 24px ${BODY}`; const w = x.measureText(a.label).width + 24; const b = [q.x - w / 2, q.y - 20, q.x + w / 2, q.y + 20]; if (b[0] < 8 || b[2] > W - 8 || boxes.some((r) => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1])) continue; boxes.push(b); x.fillStyle = 'rgba(255,252,242,.92)'; x.beginPath(); x.roundRect(b[0], b[1], w, 40, 8); x.fill(); x.fillStyle = '#2b2a45'; x.fillText(a.label, q.x, q.y + 8); } return c;
+}
+export function save(blob: Blob, name: string) { const u = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); }
+export const savePng = (c: HTMLCanvasElement, name: string) => new Promise<void>((ok, no) => c.toBlob((b) => { if (!b) return no(new Error('The image could not be created')); save(b, name); ok(); }, 'image/png'));

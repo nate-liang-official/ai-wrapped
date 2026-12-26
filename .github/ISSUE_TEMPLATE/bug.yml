@@ -1,0 +1,22 @@
+name: Something is wrong
+description: A crash, a wrong number, or an export that will not load
+body:
+  - type: markdown
+    attributes:
+      value: "**Issues are public.** Please do not attach an export, a log or a recap page. Check screenshots for private details."
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: What did you expect, and what did you see instead? }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce, description: Say whether it also happens in the demo. }
+    validations: { required: true }
+  - type: input
+    id: setup
+    attributes: { label: Your setup, placeholder: "macOS 26, Chrome, Node 22" }
+  - type: checkboxes
+    id: safe
+    attributes:
+      label: Privacy
+      options: [{ label: This report contains no personal data., required: true }]
